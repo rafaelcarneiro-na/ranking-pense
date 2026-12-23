@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Pense Fora da Caverna · notas dos vídeos</title>
+<style>
+:root{--am:#F9DD52;--pr:#111;--vd:#174A37;--bg:#FFFBEA;--cinza:#5a5a50;--linha:#e3d98f;--ruim:#a4262c}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--pr);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--vd);outline-offset:2px}
+header{background:var(--am);border-bottom:6px solid var(--pr);padding:14px 16px}
+.topo{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:16px}
+.topo img{height:104px;width:auto;display:block;flex:none}
+.topo h1{margin:0;font-size:1.15rem;line-height:1.25}
+main{max-width:720px;margin:0 auto;padding:16px 16px 80px}
+.caixa{background:#fff;border:2px solid var(--pr);border-radius:12px;padding:14px;margin-bottom:16px}
+.caixa label{font-weight:700;display:block;margin-bottom:6px}
+.pequeno{font-size:.82rem;color:var(--cinza);margin:8px 0 0}
+input[type=text]{width:100%;padding:12px;border:2px solid var(--pr);border-radius:8px;background:#fff}
+.nome-ok{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.link{background:none;border:0;padding:8px 0;text-decoration:underline;cursor:pointer;color:var(--vd);font-weight:600}
+.abas{display:flex;gap:8px;margin:0 0 16px}
+.aba{flex:1;padding:12px;border:2px solid var(--pr);background:#fff;border-radius:10px;font-weight:700;cursor:pointer}
+.aba[aria-selected=true]{background:var(--vd);color:#fff}
+.progresso{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;font-weight:700}
+.barra{height:10px;background:var(--linha);border-radius:6px;overflow:hidden;flex-basis:100%}
+.barra i{display:block;height:100%;background:var(--vd);width:0;transition:width .3s}
+.btn{background:var(--pr);color:var(--am);border:0;border-radius:10px;padding:12px 18px;font-weight:800;cursor:pointer;min-height:48px}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn.sec{background:#fff;color:var(--pr);border:2px solid var(--pr)}
+.cartao{background:#fff;border:2px solid var(--pr);border-radius:14px;margin-bottom:20px;overflow:hidden}
+.cartao.votado{border-color:var(--vd)}
+.cartao h2{margin:0;padding:12px 14px;background:var(--am);font-size:1.1rem;display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.cartao h2 small{font-weight:600;white-space:nowrap}
+.corpo{padding:14px}
+.trilhas{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.trilhas button{padding:10px 12px;border:2px solid var(--pr);background:#fff;border-radius:8px;font-weight:700;cursor:pointer;min-height:44px}
+.trilhas button[aria-selected=true]{background:var(--pr);color:var(--am)}
+.trilhas button.feito::after{content:" ✓";color:var(--vd)}
+.trilhas button[aria-selected=true].feito::after{color:var(--am)}
+.player{position:relative;background:#000;border-radius:10px;overflow:hidden;max-width:300px;margin:0 auto 14px}
+.player video{display:block;width:100%;max-height:70vh;background:#000}
+.player .falta{display:none;color:#fff;padding:40px 16px;text-align:center}
+.player.sem video{display:none}.player.sem .falta{display:block}
+.pergunta{margin:14px 0 6px;font-weight:700}
+.notas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.notas button{min-height:52px;border:2px solid var(--pr);background:#fff;border-radius:10px;font-size:1.3rem;font-weight:800;cursor:pointer}
+.notas button[aria-pressed=true]{background:var(--vd);color:#fff;border-color:var(--vd)}
+.escala{display:flex;justify-content:space-between;font-size:.8rem;color:var(--cinza);margin-top:2px}
+textarea{width:100%;min-height:84px;padding:12px;border:2px solid var(--pr);border-radius:8px;resize:vertical;background:#fff}
+.acoes{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.msg{margin-top:10px;font-weight:600}
+.msg.erro{color:var(--ruim)}.msg.ok{color:var(--vd)}
+.media{margin-top:14px;padding:12px;background:var(--bg);border:2px dashed var(--vd);border-radius:10px}
+.media b{font-size:1.05rem}
+.comentarios{margin:10px 0 0;padding:0;list-style:none}
+.comentarios li{padding:8px 0;border-top:1px solid var(--linha)}
+.comentarios .quem{font-weight:700}
+.ordem{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.ordem button{padding:10px 12px;border:2px solid var(--pr);background:#fff;border-radius:8px;font-weight:700;cursor:pointer;min-height:44px}
+.ordem button[aria-pressed=true]{background:var(--pr);color:var(--am)}
+.rank{display:flex;gap:12px;background:#fff;border:2px solid var(--pr);border-radius:12px;padding:12px;margin-bottom:10px}
+.rank .pos{font-size:1.8rem;font-weight:900;min-width:2.2ch;color:var(--vd)}
+.rank .info{flex:1;min-width:0}
+.rank h3{margin:0;font-size:1.02rem}
+.rank .num{margin:4px 0;display:flex;gap:14px;flex-wrap:wrap}
+details summary{cursor:pointer;color:var(--vd);font-weight:700;padding:8px 0}
+.vazio{padding:20px;text-align:center;color:var(--cinza)}
+.aviso{position:sticky;top:0;z-index:5;background:var(--ruim);color:#fff;padding:10px 16px;text-align:center;font-weight:700}
+.escondido{display:none!important}
+@media (min-width:700px){.topo img{height:130px}.topo h1{font-size:1.4rem}}
+</style>
+</head>
+<body>
+<div id="aviso" class="aviso escondido" role="alert"></div>
+<header><div class="topo"><img src="logo/logo.png" alt="Pense Fora da Caverna" width="73" height="104"><h1>Notas dos vídeos<br>para a campanha</h1></div></header>
+<main>
+  <section class="caixa" id="caixa-nome">
+    <div id="nome-pedir">
+      <p style="margin-top:0"><b>O que fazer:</b> assista a cada vídeo, dê duas notas de 1 a 5 e, se quiser, escreva um comentário. São vídeos curtos, e dá para parar e voltar depois.</p>
+      <label for="nome">Seu nome</label>
+      <input type="text" id="nome" maxlength="60" autocomplete="name" placeholder="Nome e sobrenome">
+      <div class="acoes"><button class="btn" id="salvar-nome" type="button">Começar</button></div>
+      <p class="msg erro escondido" id="nome-erro"></p>
+    </div>
+    <div id="nome-ok" class="nome-ok escondido"><span>Você é <b id="nome-texto"></b></span><button class="link" id="trocar-nome" type="button">trocar nome</button></div>
+    <p class="pequeno">Atenção: seu nome, suas notas e seus comentários aparecem para qualquer pessoa que tiver este link. Cada pessoa vota no próprio aparelho: a nota nova troca a anterior.</p>
+  </section>
+
+  <div class="abas" role="tablist">
+    <button class="aba" role="tab" id="aba-votar" aria-selected="true" aria-controls="painel-votar">Votar</button>
+    <button class="aba" role="tab" id="aba-ranking" aria-selected="false" aria-controls="painel-ranking">Ranking</button>
+  </div>
+
+  <section id="painel-votar" role="tabpanel" aria-labelledby="aba-votar">
+    <div class="progresso"><span id="prog-texto"></span><button class="btn sec" id="proximo" type="button">Ir para o próximo sem nota</button><div class="barra"><i id="prog-barra"></i></div></div>
+    <div id="lista"></div>
+  </section>
+
+  <section id="painel-ranking" role="tabpanel" aria-labelledby="aba-ranking" class="escondido">
+    <div class="ordem" role="group" aria-label="Ordenar por">
+      <button type="button" data-o="geral" aria-pressed="true">Média geral</button>
+      <button type="button" data-o="gostei" aria-pressed="false">O quanto gostaram</button>
+      <button type="button" data-o="jovens" aria-pressed="false">Atrai jovens</button>
+    </div>
+    <div id="ranking"></div>
+  </section>
+</main>
+<script src="videos.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getDatabase, ref, onValue, set, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+const cfg = { apiKey:"AIzaSyD9yJUKo7d4tOuAoJMErcV205RPn1umcmY", authDomain:"pense-ranking-2027.firebaseapp.com",
+  databaseURL:"https://pense-ranking-2027-default-rtdb.firebaseio.com", projectId:"pense-ranking-2027", appId:"1:500197147867:web:64245861cdc5b937bcf8fe" };
+const app = initializeApp(cfg), auth = getAuth(app), db = getDatabase(app);
+
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, props = {}, ...filhos) => { const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) { if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v); }
+  for (const f of filhos) if (f != null) e.append(f); return e; };
+const guarda = { ler(k){ try { return localStorage.getItem(k) } catch { return null } }, gravar(k, v){ try { localStorage.setItem(k, v) } catch {} } };
+const fmt = n => n.toFixed(1).replace('.', ',');
+
+let uid = null, nome = guarda.ler('pense-nome') || '', votos = {}, carregado = false, ordem = 'geral';
+const rascunho = {}; // o que a pessoa escreveu e ainda não enviou: não se perde se a tela redesenha
+const abaAtual = {}; // reel -> id da trilha aberta
+const grupos = []; for (const v of window.VIDEOS) { let g = grupos.find(x => x.reel === v.reel); if (!g) grupos.push(g = { reel: v.reel, titulo: v.titulo, itens: [] }); g.itens.push(v); }
+const porId = Object.fromEntries(window.VIDEOS.map(v => [v.id, v]));
+
+function aviso(t) { const a = $('#aviso'); a.textContent = t || ''; a.classList.toggle('escondido', !t); }
+window.addEventListener('offline', () => aviso('Você está sem internet. Suas notas ainda não foram enviadas.'));
+window.addEventListener('online', () => { aviso(''); entrar(); });
+
+async function entrar() {
+  try { const c = await signInAnonymously(auth); uid = c.user.uid; aviso(''); desenha(); }
+  catch (e) { aviso('Não consegui entrar na página. Confira a internet e recarregue.'); }
+}
+onValue(ref(db, 'votos'), s => { votos = s.val() || {}; carregado = true; aviso(''); desenha(true); },
+  () => aviso('Não consegui ler as notas agora. Confira a internet e recarregue.'));
+
+// ---- nome
+function mostraNome() {
+  $('#nome-pedir').classList.toggle('escondido', !!nome); $('#nome-ok').classList.toggle('escondido', !nome);
+  $('#nome-texto').textContent = nome;
+}
+$('#salvar-nome').addEventListener('click', () => {
+  const n = $('#nome').value.trim().replace(/\s+/g, ' ');
+  const er = $('#nome-erro');
+  if (n.length < 2) { er.textContent = 'Escreva seu nome, com pelo menos 2 letras.'; er.classList.remove('escondido'); return; }
+  er.classList.add('escondido'); nome = n.slice(0, 60); guarda.gravar('pense-nome', nome); mostraNome(); desenha();
+});
+$('#nome').addEventListener('keydown', e => { if (e.key === 'Enter') $('#salvar-nome').click(); });
+$('#trocar-nome').addEventListener('click', () => { nome = ''; guarda.gravar('pense-nome', ''); $('#nome').value = ''; mostraNome(); $('#nome').focus(); });
+
+// ---- contas
+const lista = id => Object.entries(votos[id] || {}).map(([u, x]) => ({ u, ...x })).filter(x => Number.isFinite(x.gostei) && Number.isFinite(x.jovens));
+function resumo(id) { const l = lista(id), n = l.length;
+  if (!n) return { n: 0, g: 0, j: 0, geral: 0 };
+  const g = l.reduce((a, x) => a + x.gostei, 0) / n, j = l.reduce((a, x) => a + x.jovens, 0) / n; return { n, g, j, geral: (g + j) / 2 }; }
+const meu = id => uid && votos[id] && votos[id][uid];
+
+// ---- votar
+function desenha(deFora = false) {
+  const foco = document.activeElement, idFoco = foco && foco.dataset && foco.dataset.foco;
+  const ini = foco && foco.selectionStart, fim = foco && foco.selectionEnd;
+  const lista_ = $('#lista'); const cartoes = grupos.map(g => cartao(g, deFora));
+  if (!lista_.children.length) lista_.append(...cartoes); // os cartões ficam no lugar: mexer neles pausaria o vídeo
+  if (idFoco) { const n = lista_.querySelector(`[data-foco="${idFoco}"]`); if (n && n !== foco) { n.focus({ preventScroll: true }); if (ini != null && n.setSelectionRange) try { n.setSelectionRange(ini, fim) } catch {} } }
+  const feitos = window.VIDEOS.filter(v => meu(v.id)).length, tot = window.VIDEOS.length;
+  $('#prog-texto').textContent = `Você avaliou ${feitos} de ${tot}`; $('#prog-barra').style.width = (100 * feitos / tot) + '%';
+  $('#proximo').disabled = feitos >= tot; desenhaRanking();
+}
+
+const cache = {};
+function cartao(g, deFora) {
+  const atual = abaAtual[g.reel] && g.itens.find(i => i.id === abaAtual[g.reel]) || g.itens.find(i => !meu(i.id)) || g.itens[0];
+  abaAtual[g.reel] = atual.id;
+  let k = cache[g.reel];
+  if (!k) { k = cache[g.reel] = { h2: el('h2'), trilhas: el('div'), player: el('div'), form: el('div'), cur: null };
+    k.art = el('article', { class: 'cartao', id: 'reel-' + g.reel }, k.h2, el('div', { class: 'corpo' }, k.trilhas, k.player, k.form)); }
+  k.art.classList.toggle('votado', g.itens.every(i => meu(i.id)));
+  k.h2.replaceChildren(el('span', { text: `${g.reel}. ${g.titulo}` }), atual.dur ? el('small', { text: atual.dur }) : '');
+  if (g.itens.length > 1) {
+    const t = el('div', { class: 'trilhas', role: 'tablist', 'aria-label': 'Trilhas do vídeo ' + g.reel });
+    for (const i of g.itens) t.append(el('button', { type: 'button', role: 'tab', class: meu(i.id) ? 'feito' : '', 'aria-selected': String(i.id === atual.id), 'data-foco': 'tr-' + i.id,
+      onclick: () => { abaAtual[g.reel] = i.id; pausaTodos(); desenha(); }, text: i.trilha }));
+    k.trilhas.replaceChildren(t);
+  }
+  if (k.cur !== atual.id) { k.player.replaceChildren(playerDe(atual)); k.cur = atual.id; }
+  // nota de outra pessoa chegando não pode atrapalhar quem está escrevendo
+  const a = document.activeElement; if (!(deFora && a && a.tagName === "TEXTAREA" && k.form.contains(a))) k.form.replaceChildren(formulario(atual));
+  return k.art;
+}
+
+function playerDe(v) {
+  const v_ = el('video', { controls: '', playsinline: '', preload: 'none', poster: v.capa, 'aria-label': `Vídeo: ${v.titulo} ${v.trilha}` });
+  v_.src = v.arquivo;
+  const p = el('div', { class: 'player' }, v_, el('div', { class: 'falta', text: 'Este vídeo ainda não chegou.' }));
+  v_.addEventListener('error', () => p.classList.add('sem'));
+  v_.addEventListener('play', () => document.querySelectorAll('video').forEach(o => { if (o !== v_) o.pause(); }));
+  return p;
+}
+const pausaTodos = () => document.querySelectorAll('video').forEach(o => o.pause());
+
+function formulario(v) {
+  const id = v.id, meuVoto = meu(id);
+  const r = rascunho[id] || (rascunho[id] = { gostei: meuVoto ? meuVoto.gostei : 0, jovens: meuVoto ? meuVoto.jovens : 0, comentario: meuVoto ? (meuVoto.comentario || '') : '', msg: '', tipo: '', tocado: false });
+  if (meuVoto && !r.tocado) { r.gostei = meuVoto.gostei; r.jovens = meuVoto.jovens; r.comentario = meuVoto.comentario || ''; }
+  const f = el('div', {});
+  const pergunta = (chave, texto, pontas) => {
+    const caixa = el('div', { role: 'group', 'aria-labelledby': `p-${chave}-${id}` });
+    caixa.append(el('p', { class: 'pergunta', id: `p-${chave}-${id}`, text: texto }));
+    const g = el('div', { class: 'notas' });
+    for (let n = 1; n <= 5; n++) g.append(el('button', { type: 'button', 'aria-pressed': String(r[chave] === n), 'aria-label': `${n} de 5`, 'data-foco': `n-${chave}-${id}-${n}`, text: String(n),
+      onclick: () => { r[chave] = n; r.tocado = true; r.msg = ''; desenha(); } }));
+    caixa.append(g, el('div', { class: 'escala' }, el('span', { text: pontas[0] }), el('span', { text: pontas[1] })));
+    return caixa;
+  };
+  f.append(pergunta('gostei', 'O quanto eu gostei', ['1 · nada', '5 · muito']),
+           pergunta('jovens', 'O quanto acho que vai atrair jovens', ['1 · nada', '5 · muito']));
+  f.append(el('p', { class: 'pergunta' }, el('label', { for: 'c-' + id, text: 'Comentário (se quiser)' })));
+  const ta = el('textarea', { id: 'c-' + id, maxlength: '800', 'data-foco': 'c-' + id }); ta.value = r.comentario;
+  ta.addEventListener('input', () => { r.comentario = ta.value; r.tocado = true; });
+  f.append(ta);
+  const msg = el('p', { class: 'msg ' + r.tipo, role: 'status', text: r.msg });
+  const botao = el('button', { class: 'btn', type: 'button', 'data-foco': 'e-' + id, text: meuVoto ? 'Mudar minha nota' : 'Enviar' });
+  botao.addEventListener('click', () => enviar(v, r, botao, msg));
+  f.append(el('div', { class: 'acoes' }, botao), msg);
+  if (meuVoto) f.append(blocoMedia(id));
+  else f.append(el('p', { class: 'pequeno', text: 'Vote para ver a média e os comentários dos outros.' }));
+  return f;
+}
+
+async function enviar(v, r, botao, msg) {
+  const erro = t => { r.msg = t; r.tipo = 'erro'; msg.textContent = t; msg.className = 'msg erro'; };
+  if (!nome) { erro('Escreva seu nome lá em cima antes de enviar.'); window.scrollTo({ top: 0, behavior: 'smooth' }); $('#nome').focus(); return; }
+  if (!r.gostei || !r.jovens) { erro('Dê as duas notas, de 1 a 5.'); return; }
+  if (!navigator.onLine) { erro('Sem internet agora. O que você escreveu continua aqui; tente de novo quando voltar.'); return; }
+  if (!uid) { await entrar(); if (!uid) { erro('Não consegui entrar na página. Recarregue e tente de novo.'); return; } }
+  botao.disabled = true; const texto = r.comentario.trim().slice(0, 800);
+  const dados = { nome, gostei: r.gostei, jovens: r.jovens, quando: serverTimestamp() }; if (texto) dados.comentario = texto;
+  try { await Promise.race([set(ref(db, `votos/${v.id}/${uid}`), dados), new Promise((_, no) => setTimeout(() => no(new Error('tempo')), 12000))]);
+    r.tocado = false; r.msg = 'Pronto, enviado. Obrigado!'; r.tipo = 'ok'; desenha(); }
+  catch (e) { botao.disabled = false; erro('Não deu para enviar agora. O que você escreveu continua aqui; tente de novo.'); }
+}
+
+function blocoMedia(id) {
+  const s = resumo(id), b = el('div', { class: 'media' });
+  b.append(el('div', {}, el('b', { text: `Média de quem já votou (${s.n} ${s.n === 1 ? 'voto' : 'votos'})` })),
+    el('div', { text: `Gostaram: ${fmt(s.g)} · Atrai jovens: ${fmt(s.j)}` }));
+  const cs = lista(id).filter(x => x.comentario && x.u !== uid).sort((a, b) => (a.quando || 0) - (b.quando || 0));
+  if (cs.length) { const ul = el('ul', { class: 'comentarios' }); for (const c of cs) ul.append(el('li', {}, el('span', { class: 'quem', text: c.nome + ': ' }), el('span', { text: c.comentario }))); b.append(ul); }
+  return b;
+}
+
+$('#proximo').addEventListener('click', () => {
+  const g = grupos.find(g => g.itens.some(i => !meu(i.id))); if (!g) return;
+  abaAtual[g.reel] = g.itens.find(i => !meu(i.id)).id; pausaTodos(); desenha();
+  const alvo = $('#reel-' + g.reel); alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+// ---- ranking
+document.querySelectorAll('.ordem button').forEach(b => b.addEventListener('click', () => { ordem = b.dataset.o;
+  document.querySelectorAll('.ordem button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); desenhaRanking(); }));
+function desenhaRanking() {
+  const caixa = $('#ranking'); if (!carregado) { caixa.replaceChildren(el('p', { class: 'vazio', text: 'Carregando…' })); return; }
+  const chave = { geral: 'geral', gostei: 'g', jovens: 'j' }[ordem];
+  const itens = window.VIDEOS.map(v => ({ v, s: resumo(v.id) })).filter(x => x.s.n > 0)
+    .sort((a, b) => b.s[chave] - a.s[chave] || b.s.n - a.s.n || a.v.reel - b.v.reel);
+  if (!itens.length) { caixa.replaceChildren(el('p', { class: 'vazio', text: 'Ainda não há notas. Seja a primeira pessoa a votar.' })); return; }
+  caixa.replaceChildren(...itens.map(({ v, s }, i) => {
+    const cs = lista(v.id).filter(x => x.comentario).sort((a, b) => (a.quando || 0) - (b.quando || 0));
+    const info = el('div', { class: 'info' }, el('h3', { text: `${v.reel}. ${v.titulo}${v.trilha ? ' · ' + v.trilha : ''}` }),
+      el('div', { class: 'num' }, el('span', { text: `Geral ${fmt(s.geral)}` }), el('span', { text: `Gostaram ${fmt(s.g)}` }), el('span', { text: `Jovens ${fmt(s.j)}` }), el('span', { text: `${s.n} ${s.n === 1 ? 'voto' : 'votos'}` })));
+    if (cs.length) { const ul = el('ul', { class: 'comentarios' }); for (const c of cs) ul.append(el('li', {}, el('span', { class: 'quem', text: c.nome + ': ' }), el('span', { text: c.comentario })));
+      info.append(el('details', {}, el('summary', { text: `Comentários (${cs.length})` }), ul)); }
+    return el('div', { class: 'rank' }, el('div', { class: 'pos', text: String(i + 1) }), info);
+  }));
+}
+
+// ---- abas principais
+function aba(qual) { for (const n of ['votar', 'ranking']) { $('#aba-' + n).setAttribute('aria-selected', String(n === qual)); $('#painel-' + n).classList.toggle('escondido', n !== qual); } pausaTodos(); }
+$('#aba-votar').addEventListener('click', () => aba('votar')); $('#aba-ranking').addEventListener('click', () => aba('ranking'));
+
+mostraNome(); desenha(); entrar();
+</script>
+</body>
+</html>
