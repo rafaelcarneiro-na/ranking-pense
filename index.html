@@ -69,6 +69,10 @@ textarea{width:100%;min-height:84px;padding:12px;border:2px solid var(--pr);bord
 .rank h3{margin:0;font-size:1.02rem}
 .rank .num{margin:4px 0;display:flex;gap:14px;flex-wrap:wrap}
 details summary{cursor:pointer;color:var(--vd);font-weight:700;padding:8px 0}
+.fim-titulo{margin:0 0 6px;font-size:1.2rem}
+.falta-lista{display:flex;flex-wrap:wrap;gap:4px 16px}
+.irma{background:var(--bg);border-left:5px solid var(--vd);padding:10px 12px;margin:0 0 6px}
+.irma p{margin:0}
 .vazio{padding:20px;text-align:center;color:var(--cinza)}
 .aviso{position:sticky;top:0;z-index:5;background:var(--ruim);color:#fff;padding:10px 16px;text-align:center;font-weight:700}
 .escondido{display:none!important}
@@ -81,7 +85,7 @@ details summary{cursor:pointer;color:var(--vd);font-weight:700;padding:8px 0}
 <main>
   <section class="caixa" id="caixa-nome">
     <div id="nome-pedir">
-      <p style="margin-top:0"><b>O que fazer:</b> assista a cada vídeo, dê duas notas de 1 a 5 e, se quiser, escreva um comentário. São vídeos curtos, e dá para parar e voltar depois.</p>
+      <p style="margin-top:0"><b>O que fazer:</b> assista a cada vídeo, dê duas notas de 1 a 5 e, se quiser, escreva um comentário. A nota é salva sozinha. Dá para parar e voltar depois, no mesmo aparelho e no mesmo navegador.</p>
       <label for="nome">Seu nome</label>
       <input type="text" id="nome" maxlength="60" autocomplete="name" placeholder="Nome e sobrenome">
       <div class="acoes"><button class="btn" id="salvar-nome" type="button">Começar</button></div>
@@ -97,8 +101,15 @@ details summary{cursor:pointer;color:var(--vd);font-weight:700;padding:8px 0}
   </div>
 
   <section id="painel-votar" role="tabpanel" aria-labelledby="aba-votar">
-    <div class="progresso"><span id="prog-texto"></span><button class="btn sec" id="proximo" type="button">Ir para o próximo sem nota</button><div class="barra"><i id="prog-barra"></i></div></div>
+    <div class="progresso"><span id="prog-texto"></span><button class="btn sec" id="proximo" type="button">Ir para o próximo</button><div class="barra"><i id="prog-barra"></i></div></div>
     <div id="lista"></div>
+    <div class="caixa" id="final">
+      <h2 class="fim-titulo">Terminou?</h2>
+      <p id="fim-texto"></p>
+      <div id="fim-falta"></div>
+      <div class="acoes"><button class="btn" id="concluir" type="button">Salvar tudo e concluir</button><button class="btn sec" id="ver-ranking" type="button">Ver o ranking</button></div>
+      <p class="msg" id="fim-msg" role="status"></p>
+    </div>
   </section>
 
   <section id="painel-ranking" role="tabpanel" aria-labelledby="aba-ranking" class="escondido">
@@ -128,17 +139,20 @@ const guarda = { ler(k){ try { return localStorage.getItem(k) } catch { return n
 const fmt = n => n.toFixed(1).replace('.', ',');
 
 let uid = null, nome = guarda.ler('pense-nome') || '', votos = {}, carregado = false, ordem = 'geral';
-const rascunho = {}; // o que a pessoa escreveu e ainda não enviou: não se perde se a tela redesenha
+// o que a pessoa marcou e ainda não foi para o banco; fica também no aparelho, para não se perder se a página recarregar
+const rascunho = {};
+try { for (const [id, x] of Object.entries(JSON.parse(guarda.ler('pense-rascunho') || '{}'))) rascunho[id] = { gostei: x.gostei || 0, jovens: x.jovens || 0, comentario: x.comentario || '', msg: '', tipo: '', tocado: true, ver: 1 }; } catch {}
+function guardaRascunho() { const o = {}; for (const [id, r] of Object.entries(rascunho)) if (r.tocado) o[id] = { gostei: r.gostei, jovens: r.jovens, comentario: r.comentario }; guarda.gravar('pense-rascunho', JSON.stringify(o)); }
 const abaAtual = {}; // reel -> id da trilha aberta
 const grupos = []; for (const v of window.VIDEOS) { let g = grupos.find(x => x.reel === v.reel); if (!g) grupos.push(g = { reel: v.reel, titulo: v.titulo, itens: [] }); g.itens.push(v); }
 const porId = Object.fromEntries(window.VIDEOS.map(v => [v.id, v]));
 
 function aviso(t) { const a = $('#aviso'); a.textContent = t || ''; a.classList.toggle('escondido', !t); }
-window.addEventListener('offline', () => aviso('Você está sem internet. Suas notas ainda não foram enviadas.'));
+window.addEventListener('offline', () => aviso('Você está sem internet. O que você marcar fica guardado neste aparelho.'));
 window.addEventListener('online', () => { aviso(''); entrar(); });
 
-async function entrar() {
-  try { const c = await signInAnonymously(auth); uid = c.user.uid; aviso(''); desenha(); }
+async function entrar(quieto) {
+  try { const c = await signInAnonymously(auth); uid = c.user.uid; aviso(''); desenha(true); if (!quieto) salvaPendentes(); }
   catch (e) { aviso('Não consegui entrar na página. Confira a internet e recarregue.'); }
 }
 onValue(ref(db, 'votos'), s => { votos = s.val() || {}; carregado = true; aviso(''); desenha(true); },
@@ -153,7 +167,7 @@ $('#salvar-nome').addEventListener('click', () => {
   const n = $('#nome').value.trim().replace(/\s+/g, ' ');
   const er = $('#nome-erro');
   if (n.length < 2) { er.textContent = 'Escreva seu nome, com pelo menos 2 letras.'; er.classList.remove('escondido'); return; }
-  er.classList.add('escondido'); nome = n.slice(0, 60); guarda.gravar('pense-nome', nome); mostraNome(); desenha();
+  er.classList.add('escondido'); nome = n.slice(0, 60); guarda.gravar('pense-nome', nome); mostraNome(); desenha(); salvaPendentes();
 });
 $('#nome').addEventListener('keydown', e => { if (e.key === 'Enter') $('#salvar-nome').click(); });
 $('#trocar-nome').addEventListener('click', () => { nome = ''; guarda.gravar('pense-nome', ''); $('#nome').value = ''; mostraNome(); $('#nome').focus(); });
@@ -164,27 +178,33 @@ function resumo(id) { const l = lista(id), n = l.length;
   if (!n) return { n: 0, g: 0, j: 0, geral: 0 };
   const g = l.reduce((a, x) => a + x.gostei, 0) / n, j = l.reduce((a, x) => a + x.jovens, 0) / n; return { n, g, j, geral: (g + j) / 2 }; }
 const meu = id => uid && votos[id] && votos[id][uid];
+const feito = g => g.itens.some(i => meu(i.id)); // basta uma trilha: as outras são opcionais
 
 // ---- votar
+// redesenhar no meio de um toque faria o toque se perder: espera a pessoa soltar
+let apertando = false, adiado = false;
+addEventListener('pointerdown', () => { apertando = true; }, true);
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => setTimeout(() => { apertando = false; if (adiado) { adiado = false; desenha(true); } }, 80), true);
+addEventListener('focusout', e => { if (e.target.tagName === 'TEXTAREA') setTimeout(() => desenha(true), 200); });
 function desenha(deFora = false) {
+  if (deFora && apertando) { adiado = true; return; }
   const foco = document.activeElement, idFoco = foco && foco.dataset && foco.dataset.foco;
   const ini = foco && foco.selectionStart, fim = foco && foco.selectionEnd;
   const lista_ = $('#lista'); const cartoes = grupos.map(g => cartao(g, deFora));
   if (!lista_.children.length) lista_.append(...cartoes); // os cartões ficam no lugar: mexer neles pausaria o vídeo
   if (idFoco) { const n = lista_.querySelector(`[data-foco="${idFoco}"]`); if (n && n !== foco) { n.focus({ preventScroll: true }); if (ini != null && n.setSelectionRange) try { n.setSelectionRange(ini, fim) } catch {} } }
-  const feitos = window.VIDEOS.filter(v => meu(v.id)).length, tot = window.VIDEOS.length;
-  $('#prog-texto').textContent = `Você avaliou ${feitos} de ${tot}`; $('#prog-barra').style.width = (100 * feitos / tot) + '%';
-  $('#proximo').disabled = feitos >= tot; desenhaRanking();
+  const feitos = grupos.filter(feito).length, tot = grupos.length;
+  $('#prog-texto').textContent = `Você avaliou ${feitos} de ${tot} vídeos`; $('#prog-barra').style.width = (100 * feitos / tot) + '%';
+  $('#proximo').textContent = feitos >= tot ? 'Ir para o final' : 'Ir para o próximo'; desenhaFinal(); desenhaRanking();
 }
 
 const cache = {};
 function cartao(g, deFora) {
-  const atual = abaAtual[g.reel] && g.itens.find(i => i.id === abaAtual[g.reel]) || g.itens.find(i => !meu(i.id)) || g.itens[0];
-  abaAtual[g.reel] = atual.id;
+  const atual = g.itens.find(i => i.id === abaAtual[g.reel]) || g.itens.find(i => meu(i.id)) || g.itens[0]; // sem escolha da pessoa, abre a trilha que ela já avaliou
   let k = cache[g.reel];
   if (!k) { k = cache[g.reel] = { h2: el('h2'), trilhas: el('div'), player: el('div'), form: el('div'), cur: null };
     k.art = el('article', { class: 'cartao', id: 'reel-' + g.reel }, k.h2, el('div', { class: 'corpo' }, k.trilhas, k.player, k.form)); }
-  k.art.classList.toggle('votado', g.itens.every(i => meu(i.id)));
+  k.art.classList.toggle('votado', feito(g));
   k.h2.replaceChildren(el('span', { text: `${g.reel}. ${g.titulo}` }), atual.dur ? el('small', { text: atual.dur }) : '');
   if (g.itens.length > 1) {
     const t = el('div', { class: 'trilhas', role: 'tablist', 'aria-label': 'Trilhas do vídeo ' + g.reel });
@@ -194,7 +214,7 @@ function cartao(g, deFora) {
   }
   if (k.cur !== atual.id) { k.player.replaceChildren(playerDe(atual)); k.cur = atual.id; }
   // nota de outra pessoa chegando não pode atrapalhar quem está escrevendo
-  const a = document.activeElement; if (!(deFora && a && a.tagName === "TEXTAREA" && k.form.contains(a))) k.form.replaceChildren(formulario(atual));
+  const a = document.activeElement; if (!(deFora && a && a.tagName === "TEXTAREA" && k.form.contains(a))) k.form.replaceChildren(formulario(atual, g));
   return k.art;
 }
 
@@ -208,17 +228,21 @@ function playerDe(v) {
 }
 const pausaTodos = () => document.querySelectorAll('video').forEach(o => o.pause());
 
-function formulario(v) {
+function formulario(v, g) {
   const id = v.id, meuVoto = meu(id);
-  const r = rascunho[id] || (rascunho[id] = { gostei: meuVoto ? meuVoto.gostei : 0, jovens: meuVoto ? meuVoto.jovens : 0, comentario: meuVoto ? (meuVoto.comentario || '') : '', msg: '', tipo: '', tocado: false });
+  const r = rascunho[id] || (rascunho[id] = { gostei: meuVoto ? meuVoto.gostei : 0, jovens: meuVoto ? meuVoto.jovens : 0, comentario: meuVoto ? (meuVoto.comentario || '') : '', msg: '', tipo: '', tocado: false, ver: 0 });
   if (meuVoto && !r.tocado) { r.gostei = meuVoto.gostei; r.jovens = meuVoto.jovens; r.comentario = meuVoto.comentario || ''; }
   const f = el('div', {});
+  const irma = !meuVoto && !r.tocado && g.itens.find(i => i.id !== id && meu(i.id));
+  if (irma) { const m = meu(irma.id);
+    f.append(el('div', { class: 'irma' }, el('p', { text: `Sua nota para "${irma.trilha}" está salva. Esta é a versão "${v.trilha}" do mesmo vídeo. Avaliar esta também é opcional.` }),
+      el('button', { class: 'link', type: 'button', 'data-foco': 'rep-' + id, text: 'Repetir a mesma nota aqui', onclick: () => { r.gostei = m.gostei; r.jovens = m.jovens; mudou(id, 0); desenha(); } }))); }
   const pergunta = (chave, texto, pontas) => {
     const caixa = el('div', { role: 'group', 'aria-labelledby': `p-${chave}-${id}` });
     caixa.append(el('p', { class: 'pergunta', id: `p-${chave}-${id}`, text: texto }));
     const g = el('div', { class: 'notas' });
     for (let n = 1; n <= 5; n++) g.append(el('button', { type: 'button', 'aria-pressed': String(r[chave] === n), 'aria-label': `${n} de 5`, 'data-foco': `n-${chave}-${id}-${n}`, text: String(n),
-      onclick: () => { r[chave] = n; r.tocado = true; r.msg = ''; desenha(); } }));
+      onclick: () => { r[chave] = n; mudou(id, 300); desenha(); } }));
     caixa.append(g, el('div', { class: 'escala' }, el('span', { text: pontas[0] }), el('span', { text: pontas[1] })));
     return caixa;
   };
@@ -226,29 +250,71 @@ function formulario(v) {
            pergunta('jovens', 'O quanto acho que vai atrair jovens', ['1 · nada', '5 · muito']));
   f.append(el('p', { class: 'pergunta' }, el('label', { for: 'c-' + id, text: 'Comentário (se quiser)' })));
   const ta = el('textarea', { id: 'c-' + id, maxlength: '800', 'data-foco': 'c-' + id }); ta.value = r.comentario;
-  ta.addEventListener('input', () => { r.comentario = ta.value; r.tocado = true; });
+  ta.addEventListener('input', () => { r.comentario = ta.value; mudou(id, 1200); });
   f.append(ta);
-  const msg = el('p', { class: 'msg ' + r.tipo, role: 'status', text: r.msg });
-  const botao = el('button', { class: 'btn', type: 'button', 'data-foco': 'e-' + id, text: meuVoto ? 'Mudar minha nota' : 'Enviar' });
-  botao.addEventListener('click', () => enviar(v, r, botao, msg));
+  const est = estado(id), msg = el('p', { class: 'msg ' + est.tipo, role: 'status', 'data-estado': id, text: est.texto });
+  const botao = el('button', { class: 'btn', type: 'button', 'data-foco': 'e-' + id, text: 'Salvar' });
+  botao.addEventListener('click', async () => {
+    if (!nome) return pedeNome(id);
+    if (!r.gostei || !r.jovens) { r.msg = 'Dê as duas notas, de 1 a 5.'; r.tipo = 'erro'; mostraEstado(id); return; }
+    await salvar(id); mostraEstado(id);
+  });
   f.append(el('div', { class: 'acoes' }, botao), msg);
   if (meuVoto) f.append(blocoMedia(id));
-  else f.append(el('p', { class: 'pequeno', text: 'Vote para ver a média e os comentários dos outros.' }));
+  else f.append(el('p', { class: 'pequeno', text: 'Dê as duas notas para ver a média e os comentários dos outros.' }));
   return f;
 }
 
-async function enviar(v, r, botao, msg) {
-  const erro = t => { r.msg = t; r.tipo = 'erro'; msg.textContent = t; msg.className = 'msg erro'; };
-  if (!nome) { erro('Escreva seu nome lá em cima antes de enviar.'); window.scrollTo({ top: 0, behavior: 'smooth' }); $('#nome').focus(); return; }
-  if (!r.gostei || !r.jovens) { erro('Dê as duas notas, de 1 a 5.'); return; }
-  if (!navigator.onLine) { erro('Sem internet agora. O que você escreveu continua aqui; tente de novo quando voltar.'); return; }
-  if (!uid) { await entrar(); if (!uid) { erro('Não consegui entrar na página. Recarregue e tente de novo.'); return; } }
-  botao.disabled = true; const texto = r.comentario.trim().slice(0, 800);
-  const dados = { nome, gostei: r.gostei, jovens: r.jovens, quando: serverTimestamp() }; if (texto) dados.comentario = texto;
-  try { await Promise.race([set(ref(db, `votos/${v.id}/${uid}`), dados), new Promise((_, no) => setTimeout(() => no(new Error('tempo')), 12000))]);
-    r.tocado = false; r.msg = 'Pronto, enviado. Obrigado!'; r.tipo = 'ok'; desenha(); }
-  catch (e) { botao.disabled = false; erro('Não deu para enviar agora. O que você escreveu continua aqui; tente de novo.'); }
+// ---- salvar: sozinho, logo depois de cada mudança; o botão só adianta
+const relogio = {};
+function mudou(id, espera) { const r = rascunho[id]; r.tocado = true; r.ver = (r.ver || 0) + 1; r.msg = ''; r.tipo = ''; guardaRascunho(); mostraEstado(id); desenhaFinal();
+  clearTimeout(relogio[id]); relogio[id] = setTimeout(() => salvar(id), espera); }
+function estado(id) { const r = rascunho[id] || {};
+  if (r.msg) return { texto: r.msg, tipo: r.tipo };
+  if (r.indo) return { texto: 'Salvando…', tipo: '' };
+  if (r.tocado) { if (!r.gostei || !r.jovens) return { texto: 'Falta dar as duas notas para salvar.', tipo: '' };
+    if (!nome) return { texto: 'Falta escrever seu nome no começo da página.', tipo: 'erro' }; return { texto: 'Salvando…', tipo: '' }; }
+  return meu(id) ? { texto: 'Salvo ✓ Pode mudar quando quiser.', tipo: 'ok' } : { texto: '', tipo: '' }; }
+function mostraEstado(id) { const m = document.querySelector(`[data-estado="${id}"]`); if (m) { const e = estado(id); m.textContent = e.texto; m.className = 'msg ' + e.tipo; } }
+function pedeNome(id) { if (id) { rascunho[id].msg = 'Escreva seu nome no começo da página para salvar.'; rascunho[id].tipo = 'erro'; mostraEstado(id); rascunho[id].msg = ''; } window.scrollTo({ top: 0, behavior: 'smooth' }); $('#nome').focus({ preventScroll: true }); }
+async function salvar(id) {
+  const r = rascunho[id]; clearTimeout(relogio[id]);
+  if (!r || !r.tocado) return true;
+  if (!r.gostei || !r.jovens || !nome) { mostraEstado(id); return false; }
+  if (r.indo) { await r.indo; return salvar(id); }
+  if (!uid) await entrar(true);
+  if (!uid || !navigator.onLine) { r.msg = 'Sem conexão. Está guardado neste aparelho e vai ser salvo quando a internet voltar.'; r.tipo = 'erro'; mostraEstado(id); return false; }
+  const ver = r.ver, texto = r.comentario.trim().slice(0, 800), dados = { nome, gostei: r.gostei, jovens: r.jovens, quando: serverTimestamp() }; if (texto) dados.comentario = texto;
+  let ok = false; r.msg = '';
+  r.indo = Promise.race([set(ref(db, `votos/${id}/${uid}`), dados), new Promise((_, no) => setTimeout(() => no(new Error('tempo')), 12000))]).then(() => { ok = true; }, () => {});
+  mostraEstado(id); await r.indo; r.indo = null;
+  if (ok) { if (r.ver === ver) r.tocado = false; guardaRascunho(); }
+  else { r.msg = 'Não deu para salvar agora. Está guardado neste aparelho; toque em Salvar para tentar de novo.'; r.tipo = 'erro'; }
+  desenha(true); mostraEstado(id); return ok && !r.tocado;
 }
+const pendentes = () => window.VIDEOS.filter(v => rascunho[v.id] && rascunho[v.id].tocado).map(v => v.id);
+const salvaPendentes = () => Promise.all(pendentes().filter(id => rascunho[id].gostei && rascunho[id].jovens).map(salvar));
+document.addEventListener('visibilitychange', () => { if (document.hidden && uid && nome) salvaPendentes(); });
+
+// ---- final da lista
+function vaiPara(g, id) { if (id) abaAtual[g.reel] = id; pausaTodos(); desenha(); $('#reel-' + g.reel).scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+function desenhaFinal() {
+  const falta = grupos.filter(g => !feito(g)), tot = grupos.length;
+  $('#fim-texto').textContent = !falta.length ? 'Você avaliou todos os vídeos. Obrigado!' : `Você avaliou ${tot - falta.length} de ${tot} vídeos. Pode concluir assim mesmo ou avaliar os que faltam:`;
+  $('#fim-falta').replaceChildren(el('div', { class: 'falta-lista' }, ...falta.map(g => el('button', { class: 'link', type: 'button', text: `${g.reel}. ${g.titulo}`, onclick: () => vaiPara(g) }))));
+}
+$('#concluir').addEventListener('click', async () => {
+  const m = $('#fim-msg'), b = $('#concluir'), diz = (t, c) => { m.textContent = t; m.className = 'msg ' + c; };
+  if (!nome) { diz('Escreva seu nome no começo da página para salvar.', 'erro'); return pedeNome(); }
+  b.disabled = true; diz('Salvando…', ''); await salvaPendentes(); b.disabled = false; desenha();
+  const p = pendentes(), meia = p.filter(id => !rascunho[id].gostei || !rascunho[id].jovens), nomeDe = id => porId[id].reel + (porId[id].trilha ? ` (${porId[id].trilha})` : '');
+  if (p.length > meia.length) return diz('Algumas notas ainda não foram salvas. Elas estão guardadas neste aparelho. Confira a internet e toque de novo.', 'erro');
+  if (meia.length) return diz('Falta dar as duas notas em: ' + meia.map(nomeDe).join(', ') + '. O resto está salvo.', 'erro');
+  const n = window.VIDEOS.filter(v => meu(v.id)).length;
+  if (!n) return diz('Você ainda não deu nenhuma nota.', 'erro');
+  diz(`Tudo salvo, ${nome}. Obrigado! Já pode fechar a página.`, 'ok');
+});
+$('#ver-ranking').addEventListener('click', () => { aba('ranking'); $('.abas').scrollIntoView({ behavior: 'smooth' }); });
 
 function blocoMedia(id) {
   const s = resumo(id), b = el('div', { class: 'media' });
@@ -259,11 +325,7 @@ function blocoMedia(id) {
   return b;
 }
 
-$('#proximo').addEventListener('click', () => {
-  const g = grupos.find(g => g.itens.some(i => !meu(i.id))); if (!g) return;
-  abaAtual[g.reel] = g.itens.find(i => !meu(i.id)).id; pausaTodos(); desenha();
-  const alvo = $('#reel-' + g.reel); alvo.scrollIntoView({ behavior: 'smooth', block: 'start' });
-});
+$('#proximo').addEventListener('click', () => { const g = grupos.find(g => !feito(g)); if (g) vaiPara(g); else $('#final').scrollIntoView({ behavior: 'smooth' }); });
 
 // ---- ranking
 document.querySelectorAll('.ordem button').forEach(b => b.addEventListener('click', () => { ordem = b.dataset.o;
