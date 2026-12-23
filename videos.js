@@ -18,6 +18,7 @@ window.VIDEOS = [
   v('r15-anuncio-violao', 15, 'A carta não chegou', 'Anúncio com violão', '0:38'),
   v('r15-anuncio-aventura', 15, 'A carta não chegou', 'Anúncio com aventura', '0:38'),
   v('r18', 18, 'Vaga aberta', '', '0:32'),
+  v('r20', 20, 'O que você vai ser quando crescer?', '', '0:33'),
   v('r23', 23, 'Quem você quer ser?', '', '0:33'),
   v('r24', 24, 'Qual caminho eu sigo?', '', '0:29'),
   v('r26', 26, 'Daqui a um ano, quem é você?', '', '0:31'),
