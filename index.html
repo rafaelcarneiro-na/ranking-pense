@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Pense Fora da Caverna · notas dos vídeos</title>
+<title>Pense Fora da Caverna · vídeos da campanha</title>
 <style>
 :root{--am:#F9DD52;--pr:#111;--vd:#174A37;--bg:#FFFBEA;--cinza:#5a5a50;--linha:#e3d98f;--ruim:#a4262c}
 *{box-sizing:border-box}
@@ -76,14 +76,30 @@ details summary{cursor:pointer;color:var(--vd);font-weight:700;padding:8px 0}
 .vazio{padding:20px;text-align:center;color:var(--cinza)}
 .aviso{position:sticky;top:0;z-index:5;background:var(--ruim);color:#fff;padding:10px 16px;text-align:center;font-weight:700}
 .escondido{display:none!important}
+.grupo{margin:26px 0 12px}
+.grupo h2{margin:0;font-size:1.35rem;line-height:1.2}
+.grupo p{margin:4px 0 0;color:var(--cinza)}
+.baixar{display:block;background:var(--vd);color:#fff;text-align:center;text-decoration:none;font-weight:800;border-radius:10px;padding:13px 14px;min-height:48px}
+.baixar small{display:block;font-weight:600;opacity:.9}
 @media (min-width:700px){.topo img{height:130px}.topo h1{font-size:1.4rem}}
 </style>
 </head>
 <body>
 <div id="aviso" class="aviso escondido" role="alert"></div>
-<header><div class="topo"><img src="logo/logo.png" alt="Pense Fora da Caverna" width="73" height="104"><h1>Notas dos vídeos<br>para a campanha</h1></div></header>
+<header><div class="topo"><img src="logo/logo.png" alt="Pense Fora da Caverna" width="73" height="104"><h1>Vídeos da campanha<br>27 de janeiro</h1></div></header>
 <main>
-  <section class="caixa" id="caixa-nome">
+  <div class="abas" role="tablist">
+    <button class="aba" role="tab" id="aba-finais" aria-selected="true" aria-controls="painel-finais">Vídeos finais</button>
+    <button class="aba" role="tab" id="aba-votar" aria-selected="false" aria-controls="painel-votar">Votação antiga</button>
+    <button class="aba" role="tab" id="aba-ranking" aria-selected="false" aria-controls="painel-ranking">Ranking antigo</button>
+  </div>
+
+  <section id="painel-finais" role="tabpanel" aria-labelledby="aba-finais">
+    <p class="pequeno" style="margin:0">Aqui na tela toca uma cópia leve. O botão verde baixa o arquivo em alta qualidade, para publicar.</p>
+    <div id="finais"></div>
+  </section>
+
+  <section class="caixa escondido" id="caixa-nome">
     <div id="nome-pedir">
       <p style="margin-top:0"><b>O que fazer:</b> assista a cada vídeo, dê duas notas de 1 a 5 e, se quiser, escreva um comentário. A nota é salva sozinha. Dá para parar e voltar depois, no mesmo aparelho e no mesmo navegador.</p>
       <label for="nome">Seu nome</label>
@@ -95,12 +111,8 @@ details summary{cursor:pointer;color:var(--vd);font-weight:700;padding:8px 0}
     <p class="pequeno">Atenção: seu nome, suas notas e seus comentários aparecem para qualquer pessoa que tiver este link. Cada pessoa vota no próprio aparelho: a nota nova troca a anterior.</p>
   </section>
 
-  <div class="abas" role="tablist">
-    <button class="aba" role="tab" id="aba-votar" aria-selected="true" aria-controls="painel-votar">Votar</button>
-    <button class="aba" role="tab" id="aba-ranking" aria-selected="false" aria-controls="painel-ranking">Ranking</button>
-  </div>
 
-  <section id="painel-votar" role="tabpanel" aria-labelledby="aba-votar">
+  <section id="painel-votar" role="tabpanel" aria-labelledby="aba-votar" class="escondido">
     <div class="progresso"><span id="prog-texto"></span><button class="btn sec" id="proximo" type="button">Ir para o próximo</button><div class="barra"><i id="prog-barra"></i></div></div>
     <div id="lista"></div>
     <div class="caixa" id="final">
@@ -122,6 +134,7 @@ details summary{cursor:pointer;color:var(--vd);font-weight:700;padding:8px 0}
   </section>
 </main>
 <script src="videos.js?v=3"></script>
+<script src="finais.js?v=1"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -346,9 +359,16 @@ function desenhaRanking() {
   }));
 }
 
+// ---- vídeos finais
+for (const g of window.FINAIS) {
+  $('#finais').append(el('div', { class: 'grupo' }, el('h2', { text: g.nome }), el('p', { text: g.sobre })));
+  g.videos.forEach((v, i) => $('#finais').append(el('article', { class: 'cartao' }, el('h2', {}, el('span', { text: `${i + 1}. ${v.titulo}` }), el('small', { text: v.dur })),
+    el('div', { class: 'corpo' }, playerDe({ ...v, trilha: '' }), el('a', { class: 'baixar', href: v.alta, download: '', 'aria-label': `Baixar ${v.titulo} em alta qualidade` }, 'Baixar em alta qualidade', el('small', { text: `1080 × 1920 · ${v.mb} MB` }))))));
+}
+
 // ---- abas principais
-function aba(qual) { for (const n of ['votar', 'ranking']) { $('#aba-' + n).setAttribute('aria-selected', String(n === qual)); $('#painel-' + n).classList.toggle('escondido', n !== qual); } pausaTodos(); }
-$('#aba-votar').addEventListener('click', () => aba('votar')); $('#aba-ranking').addEventListener('click', () => aba('ranking'));
+function aba(qual) { $('#caixa-nome').classList.toggle('escondido', qual === 'finais'); for (const n of ['finais', 'votar', 'ranking']) { $('#aba-' + n).setAttribute('aria-selected', String(n === qual)); $('#painel-' + n).classList.toggle('escondido', n !== qual); } pausaTodos(); }
+$('#aba-finais').addEventListener('click', () => aba('finais')); $('#aba-votar').addEventListener('click', () => aba('votar')); $('#aba-ranking').addEventListener('click', () => aba('ranking'));
 
 mostraNome(); desenha(); entrar();
 </script>
